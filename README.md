@@ -3,14 +3,11 @@
 🤖 **Made with [AgentiLoop Agent!](https://github.com/AgentiLoop/Agent)**, the autonomous AI agent for your Mac · 🌐 [agentiloop.ai](https://agentiloop.ai) · ▶️ **Play:** [mk64js.gokart.games](https://mk64js.gokart.games)
 
 
-> **⚠️ Work in progress. This is not a finished game.** Expect bugs, missing features and rough edges.
+> **⚠️ Work in progress.** Expect bugs, missing features and rough edges.
 > Please report any problems you find at https://github.com/AgentiLoop/MarioKart64JS/issues
 > Research Project. This is for Personal and Educational use only.
 
-Mario Kart 64, rebuilt to run in a web browser. It isn't an emulator. The courses, karts, music and sounds are pulled
-out of the original N64 ROM and redrawn with Three.js.
-
-We built it as a test of how closely AI tools can recreate a classic game, and improve upon it.
+Mario Kart 64, rebuilt to run in a web browser. It isn't an emulator. The courses, karts, music and sounds are drawn with Three.js.
 
 - **▶ Play now:** https://mk64js.gokart.games/play
 - **⬇ Desktop apps** (Mac, Windows, Linux, Raspberry Pi): [Releases](https://github.com/AgentiLoop/MarioKart64JS/releases/latest)
