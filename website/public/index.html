@@ -36,6 +36,7 @@
 {"@context":"https://schema.org","@type":"VideoGame","name":"MarioKart64JS","url":"https://mk64js.gokart.games/","description":"A fan-made Mario Kart 64 rebuilt in JavaScript with Three.js, no emulator. All 16 courses, the original sequenced music, items and drifting, and online races for up to 4 players. Play in your browser or download it for macOS, Windows, Linux and Raspberry Pi.","genre":["Racing","Kart racing"],"gamePlatform":["Web browser","macOS","Windows","Linux","Raspberry Pi"],"operatingSystem":"Web browser, macOS, Windows, Linux, Raspberry Pi OS","applicationCategory":"Game","playMode":["SinglePlayer","MultiPlayer"],"numberOfPlayers":{"@type":"QuantitativeValue","minValue":1,"maxValue":4},"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","url":"https://mk64js.gokart.games/play"},"image":"https://mk64js.gokart.games/img/title.jpg","screenshot":["https://mk64js.gokart.games/img/title.jpg","https://mk64js.gokart.games/img/course-select.jpg","https://mk64js.gokart.games/img/character-select.jpg","https://mk64js.gokart.games/img/race-mario.jpg","https://mk64js.gokart.games/img/race-royal.jpg","https://mk64js.gokart.games/img/race-koopa.jpg","https://mk64js.gokart.games/img/race-bowser.jpg","https://mk64js.gokart.games/img/title3d.jpg","https://mk64js.gokart.games/img/race3d-mario.jpg","https://mk64js.gokart.games/img/race3d-koopa.jpg"],"codeRepository":"https://github.com/AgentiLoop/MarioKart64JS","author":{"@type":"Organization","name":"AgentiLoop","url":"https://github.com/AgentiLoop"},"potentialAction":{"@type":"PlayAction","target":"https://mk64js.gokart.games/play"}}
 </script>
 <link rel="stylesheet" href="/style.css">
+<link rel="modulepreload" href="/tv/tv.js">
 </head>
 <body>
 
@@ -77,7 +78,7 @@
 
 
 <section class="hero">
-  <div class="hero-bg" style="background-image:url(/img/race-mario.jpg)"></div>
+  <div class="hero-bg" style="background-image:url(/img/race-mario.webp)"></div>
   <div class="hero-in mk-card">
     <div class="mk-copy">
       <span class="mk-tag"><span class="mk-dot"></span>Free to play in your browser</span>
@@ -97,7 +98,7 @@
         <a class="btn ghost big" href="https://discord.gg/t4Afv2PMy" target="_blank" rel="noopener">Join the Discord</a>
       </div>
     </div>
-    <a class="mk-screen" href="/play"><img src="/img/title3d.gif" width="640" height="480" alt="MarioKart64JS animated 3D title screen. Click to play"></a>
+    <a class="mk-screen" href="/play"><img src="/tv/screen/title.webp" fetchpriority="high" width="640" height="480" alt="MarioKart64JS animated 3D title screen. Click to play"></a>
     <p class="plat-line"><span class="half"><span>Play online with up to 4 players</span> &nbsp;&middot;&nbsp; <span>any browser</span> &nbsp;&middot;&nbsp; <span>macOS universal</span></span> <span class="half"><span>Windows x64 / arm64</span> &nbsp;&middot;&nbsp; <span>Linux x64 / arm64</span> &nbsp;&middot;&nbsp; <span>Raspberry Pi</span></span></p>
   </div>
 </section>
@@ -118,7 +119,7 @@
   </div>
   <div class="games-grid">
     <article class="game-card game-gokart">
-      <a class="game-shot" href="https://gokart.games/#download" target="_blank" rel="noopener"><img src="/img/sunset-speedway.jpg" width="1280" height="720" loading="lazy" alt="GoKart.games racing on Sunset Speedway"></a>
+      <a class="game-shot" href="https://gokart.games/#download" target="_blank" rel="noopener"><img src="/img/sunset-speedway.webp" width="1280" height="720" loading="lazy" fetchpriority="low" alt="GoKart.games racing on Sunset Speedway"></a>
       <div class="game-body">
         <h3>GoKart.games</h3>
         <p>A free arcade kart racer built with Godot 4 for macOS, Windows &amp; Linux.</p>
@@ -129,7 +130,7 @@
       </div>
     </article>
     <article class="game-card game-f1">
-      <a class="game-shot" href="https://f1.gokart.games" target="_blank" rel="noopener"><img src="/img/f1-monaco.jpg" width="1440" height="900" loading="lazy" alt="AgentiLoop Racing F1 Simulator at Monaco"></a>
+      <a class="game-shot" href="https://f1.gokart.games" target="_blank" rel="noopener"><img src="/img/f1-monaco.webp" width="1440" height="900" loading="lazy" fetchpriority="low" alt="AgentiLoop Racing F1 Simulator at Monaco"></a>
       <div class="game-body">
         <h3>AgentiLoop Racing F1</h3>
         <p>F1 in your browser: 18 real circuits, pit stops, tyre compounds, ERS and DRS on 240&nbsp;Hz physics.</p>
@@ -140,7 +141,7 @@
       </div>
     </article>
     <article class="game-card game-taxi">
-      <a class="game-shot" href="https://ct.gokart.games" target="_blank" rel="noopener"><img src="/img/crazytaxi.jpg" width="1280" height="720" loading="lazy" alt="CrazyTaxi driving through the Arcade city"></a>
+      <a class="game-shot" href="https://ct.gokart.games" target="_blank" rel="noopener"><img src="/img/crazytaxi.webp" width="1280" height="720" loading="lazy" fetchpriority="low" alt="CrazyTaxi driving through the Arcade city"></a>
       <div class="game-body">
         <h3>CrazyTaxi</h3>
         <p>A three.js reconstruction of the Sega Dreamcast <em>Crazy Taxi</em>, playable in the browser.</p>
@@ -151,7 +152,7 @@
       </div>
     </article>
     <article class="game-card game-mk">
-      <a class="game-shot" href="/play"><img src="/img/mk64js.jpg" width="1280" height="960" loading="lazy" alt="MarioKart64JS 3D race with Mario"></a>
+      <a class="game-shot" href="/play"><img src="/img/mk64js.webp" width="1280" height="960" loading="lazy" fetchpriority="low" alt="MarioKart64JS 3D race with Mario"></a>
       <div class="game-body">
         <h3>MarioKart64JS</h3>
         <p>MarioKart64 ported to JavaScript, created with Auto-Pilot, Goals and editing via prompts.</p>
@@ -181,7 +182,7 @@
 <section class="band" id="play">
   <div class="wrap center">
     <h2>Play it in your browser</h2>
-    <a class="play-shot" href="/play"><img src="/img/title.jpg" alt="MarioKart64JS title screen. Click to play" width="1280" height="960" loading="lazy"></a>
+    <a class="play-shot" href="/play"><img src="/img/title.webp" alt="MarioKart64JS title screen. Click to play" width="1280" height="960" loading="lazy" fetchpriority="low"></a>
     <p class="sub">The full game runs right here at <a href="/play">mk64js.gokart.games/play</a>, no download: the same 240p / 480p / 960p / native resolutions and 4&times; HD textures as the desktop apps (press G).</p>
     <p class="sub"><b>Online play:</b> pick 2P, 3P or 4P GAME and you race other people over the internet. A room starts when it fills up (or 15 seconds after the first player joins), CPU karts take any empty seats, and Mario GP, VS and Battle all work online. The browser, macOS, Windows, Linux and Raspberry Pi versions share the same lobby.</p>
     <div class="cta"><a class="btn big" href="/play">Play now</a></div>

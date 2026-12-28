@@ -1,30 +1,32 @@
-// Hero: the animated title GIF playing on a 3D tube TV (Poly Haven "Television 01", CC0).
-// Bundled by `npm run build:tv` into website/public/tv/tv.js. If WebGL or the model fails, the plain <img> stays.
+// Hero: the animated title playing on a 3D tube TV (Poly Haven "Television 01", CC0).
+// Bundled by `npm run build:tv` into website/public/tv/tv.js. If WebGL or the model fails, the <img> gets the GIF.
+// What it loads is made by build-assets.py. The TV comes on with the still of the <img>; the animation follows.
 import { WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, CanvasTexture, MeshBasicMaterial, SRGBColorSpace, Group } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { parseGIF, decompressFrame } from 'gifuct-js';
+import model from './tv.glb';
 
 // Glass of the CRT in model space (found from the mesh: a 4:3 domed grid in its own UV island).
 const GLASS = { x0: -0.257, x1: 0.126, y0: 0.114, y1: 0.404, u0: 0.03, u1: 0.35, v0: 0.71, v1: 0.955 };
 
 const link = document.querySelector('.mk-screen');
 const img = link?.querySelector('img');
-if (link && img) start().catch(() => {});
+if (link && img) start().catch(() => { img.src = '/img/title3d.gif'; });
 
 async function start() {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.outputColorSpace = SRGBColorSpace;
 
-  // The GIF is painted into this canvas every frame; scanlines are added in the glass shader.
+  // The title is painted into this canvas every frame; scanlines are added in the glass shader.
   const screen = document.createElement('canvas');
   screen.width = 640; screen.height = 480;
   const ctx = screen.getContext('2d');
   const tex = new CanvasTexture(screen);
   tex.colorSpace = SRGBColorSpace;
-  const nextFrame = await gifFrames(img.currentSrc || img.src);
-
-  const gltf = await new GLTFLoader().loadAsync('/tv/Television_01_1k.gltf');
+  const [gltf] = await Promise.all([new GLTFLoader().parseAsync(model.slice().buffer, '/tv/'), img.decode()]);
+  ctx.drawImage(img, 0, 0, 640, 480);
+  let draw = null;
+  titleFrames().then((d) => { draw = d; });
   const mesh = gltf.scene.getObjectByProperty('isMesh', true);
   const glassMat = new MeshBasicMaterial({ map: tex, toneMapped: false });
   const uTime = { value: 0 };
@@ -64,9 +66,8 @@ async function start() {
   renderer.setAnimationLoop((t) => {
     const cw = renderer.domElement.clientWidth, ch = Math.round(cw * 3 / 4);
     if (cw !== w || ch !== h) { w = cw; h = ch; renderer.setSize(w, h, false); }
-    nextFrame(ctx, t);
+    if (draw?.(ctx, t)) tex.needsUpdate = true;
     uTime.value = t / 1000;
-    tex.needsUpdate = true;
     const ty = hover ? aimX * 0.6 : -0.28 + Math.sin(t / 2400) * 0.12;
     const tx = hover ? aimY * 0.3 : 0.06 + Math.sin(t / 3100) * 0.04;
     ry += (ty - ry) * 0.06; rx += (tx - rx) * 0.06;
@@ -75,7 +76,7 @@ async function start() {
   });
 }
 
-// Move the glass triangles into their own material group and give them a 0..1 planar UV for the GIF.
+// Move the glass triangles into their own material group and give them a 0..1 planar UV for the title.
 function splitGlass(mesh, glassMat) {
   const g = mesh.geometry, pos = g.attributes.position, uv = g.attributes.uv, idx = g.index.array;
   const isGlass = (v) => {
@@ -97,30 +98,40 @@ function splitGlass(mesh, glassMat) {
   mesh.material = [mesh.material, glassMat];
 }
 
-// Returns draw(ctx, timeMs) that paints the GIF frame due at that time. Decoded in JS (gifuct-js), one
-// frame at a time onto a 640x480 composite: browsers won't hand WebGL an animated <img>'s current frame
-// (Safari's drawImage always gives the first one).
-async function gifFrames(src) {
-  const gif = parseGIF(await (await fetch(src)).arrayBuffer());
-  const frames = gif.frames.filter((f) => f.image);
-  const comp = document.createElement('canvas');
-  comp.width = gif.lsd.width; comp.height = gif.lsd.height;
-  const cc = comp.getContext('2d');
-  const patch = document.createElement('canvas'), pc = patch.getContext('2d');
-  let index = -1, due = 0, prev = null;
-  const step = () => {
-    if (prev?.disposalType === 2) cc.clearRect(prev.dims.left, prev.dims.top, prev.dims.width, prev.dims.height);
-    index = (index + 1) % frames.length;
-    if (index === 0) cc.clearRect(0, 0, comp.width, comp.height);
-    const f = decompressFrame(frames[index], gif.gct, true);
-    patch.width = f.dims.width; patch.height = f.dims.height;
-    pc.putImageData(new ImageData(f.patch, f.dims.width, f.dims.height), 0, 0);
-    cc.drawImage(patch, f.dims.left, f.dims.top);
-    prev = f;
-    return f.delay || 100;
+// Resolves to draw(ctx, timeMs), which paints the frame due at that time if it is another one than before, and says so.
+// A small video where the browser plays it, else sheets of pictures.
+async function titleFrames() {
+  const video = document.createElement('video');
+  if (!video.canPlayType?.('video/mp4; codecs="avc1.640028"')) return sheetFrames();
+  video.muted = video.loop = video.playsInline = true;
+  video.src = '/tv/screen/title.mp4';
+  try { await video.play(); } catch { return sheetFrames(); }
+  let last = -1;
+  return (ctx) => {
+    if (video.currentTime === last || video.readyState < 2) return false;
+    last = video.currentTime;
+    ctx.drawImage(video, 0, 0, 640, 480);
+    return true;
   };
+}
+
+// Every second frame of the title, 12 to a sheet: the even ones first, so that it moves (roughly) after half of the sheets.
+const COUNT = 78, FRAME_MS = 60, HALF = COUNT / 2, W = 480, H = 360;
+async function sheetFrames() {
+  const sheets = [];
+  const load = async (n) => { const s = new Image(); s.src = `/tv/screen/${n}.webp`; await s.decode(); sheets[n] = s; };
+  const rough = Math.ceil(HALF / 12), all = Math.ceil(COUNT / 12);
+  await Promise.all(Array.from({ length: rough }, (_, n) => load(n)));
+  Promise.all(Array.from({ length: all - rough }, (_, n) => load(rough + n))).catch(() => {});
+  const placeOf = (frame) => (frame % 2 ? HALF : 0) + (frame >> 1);
+  let last = -1;
   return (ctx, t) => {
-    if (t >= due) due = t + Math.max(20, step());
-    ctx.drawImage(comp, 0, 0, 640, 480);
+    let frame = Math.floor(t / FRAME_MS) % COUNT;
+    if (!sheets[Math.floor(placeOf(frame) / 12)]) frame--;   // an odd one that is still on its way
+    if (frame === last) return false;
+    last = frame;
+    const place = placeOf(frame), at = place % 12;
+    ctx.drawImage(sheets[Math.floor(place / 12)], at % 3 * W, Math.floor(at / 3) * H, W, H, 0, 0, 640, 480);
+    return true;
   };
 }

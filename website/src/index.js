@@ -59,6 +59,7 @@ export default {
       else if (url.pathname === "/play/mk64-hd/manifest.json") h.set("cache-control", "no-cache");                 // tiers change between releases
       else if (url.pathname.startsWith("/play/mk64")) h.set("cache-control", "public, max-age=86400");            // ROM + HD textures, audio
     }
+    if (res.ok && /^\/tv\/(screen|textures)\//.test(url.pathname)) h.set("cache-control", "public, max-age=86400");   // the hero TV
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
   },
 };
