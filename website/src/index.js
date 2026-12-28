@@ -60,6 +60,14 @@ export default {
       else if (url.pathname.startsWith("/play/mk64")) h.set("cache-control", "public, max-age=86400");            // ROM + HD textures, audio
     }
     if (res.ok && /^\/tv\/(screen|textures)\//.test(url.pathname)) h.set("cache-control", "public, max-age=86400");   // the hero TV
+    // Safari only plays a video whose server answers with parts of it, which ASSETS does not.
+    const part = res.status === 200 && url.pathname.endsWith(".mp4") && /^bytes=(\d+)-(\d*)$/.exec(request.headers.get("range") || "");
+    if (part) {
+      const all = await res.arrayBuffer(), from = +part[1], to = Math.min(part[2] ? +part[2] : Infinity, all.byteLength - 1);
+      h.delete("content-length");
+      h.set("content-range", from <= to ? `bytes ${from}-${to}/${all.byteLength}` : `bytes */${all.byteLength}`);
+      return new Response(from <= to ? all.slice(from, to + 1) : null, { status: from <= to ? 206 : 416, headers: h });
+    }
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
   },
 };
