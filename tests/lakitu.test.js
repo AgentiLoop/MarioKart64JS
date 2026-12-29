@@ -285,6 +285,17 @@ describe('Lakitu on Mario Raceway', () => {
     expect(r.mode).toBeNull();
   });
 
+  it('fetches his sprite sheets only when the sprites are to be seen', async () => {
+    const course = await makeTrack('mario'), make = () => new Lakitu(new THREE.Scene(), course), urls = l => Object.values(l.textures).map(t => t.userData.hd.url);
+    const flat = make(), solid = make();
+    solid.wait3D = true;
+    await Promise.resolve();
+    expect(urls(flat).every(Boolean)).toBe(true);
+    expect(urls(solid).some(Boolean)).toBe(false);
+    solid.set3D(null);
+    expect(urls(solid).every(Boolean)).toBe(true);
+  });
+
   it('set3D swaps in a 3D model per referee and back to sprites', async () => {
     const build = vi.fn(async () => fakeModel());
     await lak.set3D(build);

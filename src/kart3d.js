@@ -99,15 +99,22 @@ function prepare(scene, eyeRepeat) {
   return scene;
 }
 
+// A character's four parts; asked for early they are on their way while the course is still being built.
+const parts = character => {
+  const ch = CHARS[character] ?? CHARS.mario, cls = CLASSES[ch.cls];
+  const kart = `kart/${ch.cls}/`, textures = { [cls.body]: ch.body, 'tire.png': 'tire_black.png' };
+  return Promise.all([
+    load(`${kart}body.dae`, textures), load(`${kart}tire_fl.dae`, textures), load(`${kart}tire_fr.dae`, textures),
+    load(`${character}/model.dae`, {}, ch.eyeRepeat ?? 2),
+  ]);
+};
+export const preload = characters => { for (const c of characters) parts(c).catch(() => {}); };   // buildWiiKart says what went wrong
+
 // Resolves to a Group at the kart's ground point, facing -z (the kart meshes' forward), with
 // userData.update(steer, v, dt) for the tire spin and front steering.
 export async function buildWiiKart(character = 'mario') {
   const ch = CHARS[character] ?? CHARS.mario, cls = CLASSES[ch.cls];
-  const kart = `kart/${ch.cls}/`, textures = { [cls.body]: ch.body, 'tire.png': 'tire_black.png' };
-  const [body, tireL, tireR, driver] = (await Promise.all([
-    load(`${kart}body.dae`, textures), load(`${kart}tire_fl.dae`, textures), load(`${kart}tire_fr.dae`, textures),
-    load(`${character}/model.dae`, {}, ch.eyeRepeat ?? 2),
-  ])).map(s => s.clone(true));
+  const [body, tireL, tireR, driver] = (await parts(character)).map(s => s.clone(true));
   const g = new THREE.Group();
   const wii = new THREE.Group();   // Wii metres, facing +z
   wii.rotation.y = Math.PI;

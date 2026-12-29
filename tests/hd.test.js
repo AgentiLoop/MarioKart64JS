@@ -198,6 +198,36 @@ describe('loadTexture', () => {
     expect(onLoad).toHaveBeenCalledWith(tex, 4);
   });
 
+  it('an HD tier fetches nothing before the manifest says what there is', async () => {
+    vi.resetModules(); localStorage.clear(); localStorage.setItem('mk64res', '4x');
+    const HD = await import('../src/hd.js'), tex = HD.loadTexture(at4);
+    expect(tex.userData.hd.url).toBeNull();
+    await HD.ready;
+    expect(tex.userData.hd.url).toBe(`/mk64-hd/4x/${at4}`);
+  });
+
+  it('asleep: fetched when woken, not by a tier change', async () => {
+    const HD = await fresh();
+    const tex = HD.loadTexture(at4, { asleep: true });
+    HD.setPreset('4x');
+    expect(tex.userData.hd.url).toBeNull();
+    HD.wakeTexture(tex);
+    expect(tex.userData.hd.url).toBe(`/mk64-hd/4x/${at4}`);
+  });
+
+  it('romFirst: the ROM image shows until the HD one is there', async () => {
+    const HD = await fresh('4x');
+    const seen = [], tex = HD.loadTexture(at4, { romFirst: true, onLoad: (t, scale) => seen.push([t.image.src, scale]) });
+    await flush();
+    expect(seen).toEqual([[`/mk64/${at4}`, 1], [`/mk64-hd/4x/${at4}`, 4]]);
+  });
+
+  it('holdTextures: the menus fetch no pictures for the course under them', async () => {
+    const HD = await fresh();
+    HD.holdTextures();
+    expect(HD.loadTexture(at4).userData.hd.url).toBeNull();
+  });
+
   it('maps <course>/common/ paths to the shared common folder', async () => {
     const HD = await fresh();
     const tex = HD.loadTexture('mario-raceway/common/x.png');

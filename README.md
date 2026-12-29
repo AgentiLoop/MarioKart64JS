@@ -176,7 +176,7 @@ sounds. It is source code only, and it needs your own ROM to rebuild its assets.
 decomp only as a map (offsets, sizes, formats, display lists) and decode every texture to PNG straight from your ROM.
 
 `npm run build:web` builds the game, then runs `tools/build-web-assets.mjs` to copy all four folders into
-`website/public/play/` (skipping submodule `.git` files). That folder is in `.gitignore`. `npm run deploy:web` runs the
+`website/public/play/` (skipping submodule `.git` files). Every PNG also gets a lossless WebP there, which the hosted game loads (needs `brew install webp`). That folder is in `.gitignore`. `npm run deploy:web` runs the
 build and uploads `website/public` to Cloudflare as Workers Static Assets, so the game at `/play` has the same textures
 and resolutions as the desktop apps.
 

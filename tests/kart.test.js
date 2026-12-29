@@ -264,6 +264,16 @@ describe('Kart on a race course', () => {
     k.airTicks = 5; k.land(); expect(k.bounce.c).toBe(1.5);
     k.bounce = null; k.airTicks = 1; k.land(); expect(k.bounce).toBeNull();
   });
+  it('a kart that starts in 3D fetches its sprite sheet only when it goes back to the sprite', async () => {
+    const k = makeKart(await makeTrack('mario')), hd = k.mesh.children.find(c => c.isSprite).material.map.userData.hd;
+    k.mesh.children.find(c => c.isSprite).visible = false;   // setWii3D hides it while the model loads
+    await Promise.resolve();
+    k.set3D(new THREE.Group());
+    expect(hd.url).toBeNull();
+    k.set3D(null);
+    expect(hd.url).toMatch(/karts\/\w+\.png$/);
+  });
+
   it('set3D swaps the model for the sprite', () => {
     const k = makeKart(track, { isPlayer: true });
     const model = new THREE.Group();

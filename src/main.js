@@ -66,6 +66,15 @@ const URL_GRAPHICS = { 240: '1x', 480: '2x', 960: '4x', native: 'native' };
 if (params.has('3d')) { if (['3d', 'true', '1', 'on'].includes(params.get('3d'))) localStorage.setItem('mk64wii3d', '1'); else localStorage.removeItem('mk64wii3d'); }
 if (URL_GRAPHICS[params.get('graphics')]) HD.setPreset(URL_GRAPHICS[params.get('graphics')]);
 if (['jump', 'jumps', 'glue'].includes(params.get('jump'))) { PHYSICS.glue = params.get('jump') === 'glue'; localStorage.setItem('kartPhysics', PHYSICS.glue ? 'glue' : 'jumps'); }
+const CHARACTERS = ['mario', 'luigi', 'peach', 'toad', 'yoshi', 'donkeykong', 'wario', 'bowser'];
+if (!trackDef) {
+  HD.holdTextures();
+  // index.html has the menus' pictures as lazy, so that a race, where they are hidden, fetches none; here all are wanted
+  HD.ready.then(() => { for (const img of document.querySelectorAll('#screen img')) img.loading = 'eager'; });
+} else if (localStorage.getItem('mk64wii3d')) {
+  import('./kart3d.js').then(m => m.preload(CHARACTERS)).catch(() => {});   // setWii3D reports a failure
+  import('./lakitu3d.js').catch(() => {});
+}
 const th = (trackDef || TRACKS[0]).theme;
 const skyTop = new THREE.Color(th.skyTop), skyBot = new THREE.Color(th.skyBot);
 scene.background = skyBot;
@@ -243,7 +252,7 @@ if (params.has('physics') || params.get('showphysics') === 'true') physicsDebug.
 
 const PALETTE = [0xe63946, 0x2a9d8f, 0xf49ac2, 0x3a86ff, 0x70c83c, 0x98633b, 0xf4cd30, 0xe78d32];
 const names = ['Mario', 'Luigi', 'Peach', 'Toad', 'Yoshi', 'Donkey Kong', 'Wario', 'Bowser'];
-const characters = ['mario', 'luigi', 'peach', 'toad', 'yoshi', 'donkeykong', 'wario', 'bowser'];
+const characters = CHARACTERS;
 let karts = [], player, raceTime = 0, state = 'countdown', finishOrder = [];
 let lapTimes = [], lapStart = 0, lapsDone = -1;   // the player's lap splits (time trial records)
 
@@ -296,7 +305,7 @@ function setWii3D(on) {
   for (const k of karts) if (!k.model) { k.mesh.children.find(c => c.isSprite).visible = false; k.mesh.userData.setBlob(false); }
   lakitu.wait3D = true;
   import('./kart3d.js').then(m => Promise.all(karts.map(k => m.buildWiiKart(k.character)))).then(models => { karts.forEach((k, i) => k.set3D(models[i])); track.setShadowCatchers(true); showRes('KART: WII 3D (STANDARD KART)'); }, err => { console.error(err); for (const k of karts) k.set3D(null); showRes('WII KART FAILED TO LOAD'); });
-  import('./lakitu3d.js').then(m => lakitu.set3D(m.buildLakitu3D)).catch(err => { console.error(err); lakitu.wait3D = false; showRes('WII LAKITU FAILED TO LOAD'); });
+  import('./lakitu3d.js').then(m => lakitu.set3D(m.buildLakitu3D)).catch(err => { console.error(err); lakitu.set3D(null); showRes('WII LAKITU FAILED TO LOAD'); });
 }
 
 // track menu (shown until a track is picked; picking reloads with ?track=id)
@@ -321,6 +330,7 @@ const items = new Items(track, scene, audio);
 items.gp = raceMode === 'mario_gp';   // GP CPUs draw items on a timer (cpu_use_item_strategy), not from boxes
 const exhaust = new Exhaust(scene);
 const lakitu = new Lakitu(scene, track);
+lakitu.wait3D = !!trackDef && !!localStorage.getItem('mk64wii3d');   // setWii3D follows: his sprites are not needed
 const penguins = trackDef?.id === 'sherbet' ? new Penguins(scene, track, audio) : null;   // Sherbet Land's penguins
 const foliage = track.arena ? null : new Foliage(scene, track, trackDef || TRACKS[0]);   // spawn_foliage trees / bushes / cacti
 const cows = trackDef?.dir === 'moo-moo-farm' ? new Foliage(scene, track, trackDef, 'cows') : null;   // render_cows
@@ -397,9 +407,11 @@ const itemEl = $('item'), itemWin = $('itemWin'), itemName = $('itemName');
 const ITEM_WINDOW = ['none', 'banana', 'banana_bunch', 'green_shell', 'triple_green_shell', 'red_shell', 'triple_red_shell',
   'blue_shell', 'thunder_bolt', 'fake_item_box', 'star', 'boo', 'mushroom', 'double_mushroom', 'triple_mushroom',
   'super_mushroom'].map((n, i) => `item-window/${String(i).padStart(2, '0')}-${n}.png`);
-const preloadItemWindow = () => ITEM_WINDOW.forEach(rel => { new Image().src = HD.hdSource(rel).url; });
-preloadItemWindow();
-HD.onChange(preloadItemWindow);
+if (trackDef) {
+  const preloadItemWindow = () => HD.prefetch(ITEM_WINDOW);
+  HD.ready.then(preloadItemWindow);
+  HD.onChange(preloadItemWindow);
+}
 const ordinal = n => ['st', 'nd', 'rd'][n - 1] || 'th';
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 
@@ -448,7 +460,7 @@ function toggleTitle3D() {
   import('./title3d.js').then(m => {
     title3d = window.__title3d = m.createTitle3D($('title3d'));
     $('title3d').style.display = 'block'; $('titleBg').style.display = 'none';
-    for (const [id, png] of MENU_BGS) { delete $(id).dataset.hd; $(id).src = `${import.meta.env.BASE_URL}title3d/${png}.png`; }   // no data-hd: HD tier changes leave it alone
+    for (const [id, png] of MENU_BGS) { delete $(id).dataset.hd; $(id).src = HD.picture(`${import.meta.env.BASE_URL}title3d/${png}.png`); }   // no data-hd: HD tier changes leave it alone
     showRes('TITLE: 3D (WII KARTS)');
   }, err => { console.error(err); showRes('3D TITLE FAILED TO LOAD'); }).finally(() => { title3dLoading = false; });
 }
@@ -799,6 +811,19 @@ function charStep(now) {
   // OK box flashes grey (draw_flash_select_case_slow, speed 64) while PLAYER_SELECT_MENU_OK
   $('charOk').querySelector('.box').style.background = boxColour(okMode, false);
 }
+// While a driver is being picked, what the race on that course starts with is fetched already.
+const prefetched = new Set();
+async function prefetchRace(trackId) {
+  const def = TRACKS.find(t => t.id === trackId);
+  if (!def || prefetched.has(trackId)) return;
+  prefetched.add(trackId);
+  if (!localStorage.getItem('mk64wii3d')) HD.prefetch(CHARACTERS.map(c => `karts/${c}.png`), { rom: true });
+  try {
+    const text = await (await fetch(`${import.meta.env.BASE_URL}mk64/${def.dir}/course.json`)).text();
+    const images = new Set([...text.matchAll(/"([\w./-]+\.png)"/g)].map(m => m[1].startsWith('common/') ? m[1] : `${def.dir}/${m[1]}`));
+    HD.prefetch(images);
+  } catch {}   // the race fetches it itself
+}
 function enterChar(trackId) {
   selCourse = trackId;
   showScreen(charEl, 'Click a driver, or use the arrow keys and Enter · Esc goes back to course select');
@@ -829,6 +854,7 @@ function enterChar(trackId) {
     b.onclick = () => { charCursor = i; pickChar(i); };
     grid.appendChild(b);
   });
+  prefetchRace(trackId);
   updateCharClasses();
 }
 function updateCharClasses() {

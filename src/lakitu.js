@@ -325,11 +325,14 @@ export class Lakitu {
     track.fluidAt = (x, z, floor) => fluidAt(track, x, z, floor);
     this.textures = {};
     for (const mode of Object.keys(ANIMS)) {
-      const tex = HD.loadTexture(`lakitu/${mode}.png`, { mipmaps: false });
+      const tex = HD.loadTexture(`lakitu/${mode}.png`, { mipmaps: false, asleep: true });
       tex.colorSpace = THREE.SRGBColorSpace;
       this.textures[mode] = tex;
     }
+    queueMicrotask(() => { if (!this.wait3D && !this.build3D) this.wakeSprites(); });   // his sheets are large, and not needed in 3D
   }
+
+  wakeSprites() { for (const tex of Object.values(this.textures)) HD.wakeTexture(tex); }
 
   // views: [{ kart, cam }] in screen order; referee i is drawn on layer 1 + i, which only camera i renders
   setViews(views) {
@@ -351,13 +354,13 @@ export class Lakitu {
   // null brings the sprites back
   set3D(build) {
     this.build3D = build || null;
-    if (!build) { this.wait3D = false; for (const r of this.referees) r.setModel(null); return Promise.resolve(); }
+    if (!build) { this.wait3D = false; this.wakeSprites(); for (const r of this.referees) r.setModel(null); return Promise.resolve(); }
     const referees = this.referees;
     return Promise.all(referees.map(() => build())).then(models => {
       if (this.build3D !== build) return;
       referees.forEach((r, i) => { if (this.referees.includes(r)) r.setModel(models[i]); });
       this.wait3D = false;
-    }, err => { this.wait3D = false; throw err; });
+    }, err => { this.wait3D = false; this.wakeSprites(); throw err; });
   }
 
   // the hum (func_800C8F80 0x0100FA28 in init_obj_lakitu_red_flag_fishing / _reverse) loops while a fishing or

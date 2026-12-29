@@ -58,6 +58,8 @@ export default {
       if (url.pathname.startsWith("/play/assets/")) h.set("cache-control", "public, max-age=31536000, immutable");   // hashed by vite
       else if (url.pathname === "/play/mk64-hd/manifest.json") h.set("cache-control", "no-cache");                 // tiers change between releases
       else if (url.pathname.startsWith("/play/mk64")) h.set("cache-control", "public, max-age=86400");            // ROM + HD textures, audio
+      else if (/^\/play\/(wii|title3d)\//.test(url.pathname)) h.set("cache-control", "public, max-age=86400");   // 3D karts, asked for again at each race before
+      if (url.pathname.endsWith(".dae")) h.set("content-type", "application/xml; charset=utf-8");                  // a type Cloudflare compresses: a fifth of the size
     }
     if (res.ok && /^\/tv\/(screen|textures)\//.test(url.pathname)) h.set("cache-control", "public, max-age=86400");   // the hero TV
     // Safari only plays a video whose server answers with parts of it, which ASSETS does not.

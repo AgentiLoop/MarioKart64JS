@@ -283,7 +283,7 @@ export function buildKartMesh(character = 'mario') {
   const g = new THREE.Group();
   let wheels = wheelGaps.get(character) ?? null;
   // the sprite draws nothing until the atlas has loaded (alphaTest on an empty texture): the shadow waits for it too
-  const map = HD.loadTexture(`karts/${character}.png`, { onLoad: tex => { wheels ??= measureWheelGaps(character, tex.image); applyShadow(); } });   // 1x nearest, HD tiers mipmapped (atlas built up to 2x)
+  const map = HD.loadTexture(`karts/${character}.png`, { asleep: true, romFirst: true, onLoad: tex => { wheels ??= measureWheelGaps(character, tex.image); applyShadow(); } });   // 1x nearest, HD tiers mipmapped (atlas built up to 2x)
   map.colorSpace = THREE.SRGBColorSpace;
   const material = new THREE.SpriteMaterial({ map, alphaTest: 0.5, transparent: false, toneMapped: false });
   // func_8004B614's combiner (1 - ENV) * TEXEL0 + PRIM with ENV 0: the item effects' prim colour added to the
@@ -303,6 +303,9 @@ export function buildKartMesh(character = 'mario') {
   sprite.center.set(0.5, 0);
   sprite.scale.set(4.5, 4.5, 1);
   g.add(sprite);
+  // The sheet is megabytes in HD: a kart whose sprite is hidden at once for a 3D model never fetches it (Kart.set3D wakes it)
+  g.userData.wakeSprite = () => HD.wakeTexture(map);
+  queueMicrotask(() => { if (sprite.visible) HD.wakeTexture(map); });
   const shadowMaterial = new THREE.MeshBasicMaterial({ map: blobShadowMap(), transparent: true, opacity: SHADOW_OPACITY, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4, toneMapped: false });
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 3.4), shadowMaterial);
@@ -1418,6 +1421,7 @@ export class Kart {
     this.model = model || null;
     if (model) this.mesh.add(model);
     this.mesh.children.find(c => c.isSprite).visible = !model;
+    if (!model) this.mesh.userData.wakeSprite?.();
     this.mesh.userData.setBlob(!model);
   }
 
